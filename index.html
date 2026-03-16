@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 160px;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+      user-select: none;
+      -webkit-app-region: no-drag;
+    }
+    #container {
+      position: absolute;
+      bottom: 0;
+      width: 160px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      overflow: hidden;
+      padding-bottom: 8px;
+      border-radius: 12px;
+      background: rgba(29, 22, 38, 0.88);
+      transition: height 0.2s ease, background 0.5s ease;
+      cursor: pointer;
+    }
+    #container:hover {
+      filter: brightness(1.15);
+    }
+    #container.compact {
+      height: 65px;
+    }
+    #container.expanded {
+      height: 200px;
+    }
+    #container.corner-top {
+      top: 0;
+      bottom: auto;
+    }
+    #container.corner-bottom {
+      bottom: 0;
+      top: auto;
+    }
+    #sprite {
+      margin-top: auto;
+    }
+    canvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    #timer-canvas {
+      width: 120px;
+      height: 28px;
+      margin-top: 10px;
+    }
+    #phase {
+      font-family: monospace;
+      font-size: 11px;
+      color: #c2c3c7;
+      margin-top: 2px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    #paused-hint {
+      font-family: monospace;
+      font-size: 9px;
+      color: #ffcc68;
+      margin-bottom: 2px;
+    }
+  </style>
+</head>
+<body>
+  <div id="container">
+    <canvas id="sprite" width="80" height="80"></canvas>
+    <div id="paused-hint"></div>
+    <canvas id="timer-canvas" width="30" height="7"></canvas>
+    <div id="phase">focus</div>
+  </div>
+  <script src="renderer.js"></script>
+</body>
+</html>

@@ -3,6 +3,7 @@ const path = require('path');
 const fs = require('fs');
 
 let win;
+let breakWin = null;
 
 const prefsPath = path.join(app.getPath('userData'), 'prefs.json');
 
@@ -78,6 +79,59 @@ app.whenReady().then(() => {
 
   ipcMain.on('notify', (_e, title, body) => {
     new Notification({ title, body }).show();
+  });
+
+  ipcMain.on('show-break-overlay', (_e, remainingMs, isLong) => {
+    if (breakWin) return;
+    const display = screen.getPrimaryDisplay();
+    const { width: dW, height: dH } = display.size;
+
+    breakWin = new BrowserWindow({
+      width: dW,
+      height: dH,
+      x: 0,
+      y: 0,
+      frame: false,
+      transparent: true,
+      alwaysOnTop: true,
+      resizable: false,
+      skipTaskbar: true,
+      hasShadow: false,
+      focusable: true,
+      fullscreen: true,
+      webPreferences: {
+        preload: path.join(__dirname, 'break-preload.js'),
+        contextIsolation: true,
+        nodeIntegration: false,
+      },
+    });
+
+    breakWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+    breakWin.loadFile('break-overlay.html');
+    breakWin.webContents.on('did-finish-load', () => {
+      breakWin.webContents.send('break-init', remainingMs, isLong);
+    });
+    breakWin.on('closed', () => { breakWin = null; });
+  });
+
+  ipcMain.on('dismiss-break-overlay', () => {
+    if (breakWin) {
+      breakWin.close();
+      breakWin = null;
+    }
+  });
+
+  ipcMain.on('break-timer-sync', (_e, ms) => {
+    if (breakWin && !breakWin.isDestroyed()) {
+      breakWin.webContents.send('break-timer-sync', ms);
+    }
+  });
+
+  ipcMain.on('close-break-overlay', () => {
+    if (breakWin) {
+      breakWin.close();
+      breakWin = null;
+    }
   });
 
   ipcMain.on('quit', () => app.quit());

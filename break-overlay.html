@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: rgba(10, 5, 20, 0.92);
+      user-select: none;
+      font-family: monospace;
+    }
+
+    .overlay {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      animation: fadeIn 0.6s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.9); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-12px); }
+    }
+
+    @keyframes breathe {
+      0%, 100% { opacity: 0.6; }
+      50% { opacity: 1; }
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    #sprite-canvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      width: 320px;
+      height: 320px;
+      animation: float 3s ease-in-out infinite;
+    }
+
+    .title {
+      font-size: 64px;
+      font-weight: bold;
+      color: #29adff;
+      margin-top: 20px;
+      animation: pulse 2s ease-in-out infinite;
+      text-align: center;
+      letter-spacing: 4px;
+      text-shadow: 0 0 40px rgba(41, 173, 255, 0.5);
+    }
+
+    .subtitle {
+      font-size: 28px;
+      color: #c2c3c7;
+      margin-top: 16px;
+      animation: slideUp 0.8s ease-out 0.3s both;
+      text-align: center;
+    }
+
+    .timer-display {
+      font-size: 48px;
+      color: #fff1e8;
+      margin-top: 24px;
+      animation: breathe 3s ease-in-out infinite;
+      letter-spacing: 6px;
+      text-shadow: 0 0 20px rgba(255, 241, 232, 0.3);
+    }
+
+    .tips {
+      font-size: 20px;
+      color: #83769c;
+      margin-top: 30px;
+      animation: slideUp 0.8s ease-out 0.6s both;
+      text-align: center;
+      line-height: 1.8;
+    }
+
+    .dismiss-btn {
+      margin-top: 40px;
+      padding: 12px 28px;
+      background: transparent;
+      border: 1px solid #5f574f;
+      color: #5f574f;
+      font-family: monospace;
+      font-size: 13px;
+      cursor: pointer;
+      border-radius: 6px;
+      transition: all 0.3s ease;
+      animation: slideUp 0.8s ease-out 1s both;
+    }
+
+    .dismiss-btn:hover {
+      border-color: #c2c3c7;
+      color: #c2c3c7;
+      background: rgba(255, 255, 255, 0.05);
+    }
+  </style>
+</head>
+<body>
+  <div class="overlay">
+    <canvas id="sprite-canvas" width="80" height="80"></canvas>
+    <div class="title">BREAK TIME</div>
+    <div class="subtitle" id="break-type">Time to rest your eyes and move around!</div>
+    <div class="timer-display" id="timer">5:00</div>
+    <div class="tips" id="tips"></div>
+    <button class="dismiss-btn" id="dismiss">I really need to keep working</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('sprite-canvas');
+    const ctx = canvas.getContext('2d');
+    const timerEl = document.getElementById('timer');
+    const tipsEl = document.getElementById('tips');
+    const dismissBtn = document.getElementById('dismiss');
+    const breakTypeEl = document.getElementById('break-type');
+
+    const P = {
+      black:      '#1d1627',
+      darkPurple: '#3b2854',
+      darkBlue:   '#29366f',
+      darkGreen:  '#2a5e3f',
+      brown:      '#ab5236',
+      darkGrey:   '#5f574f',
+      grey:       '#c2c3c7',
+      white:      '#fff1e8',
+      red:        '#ff004d',
+      orange:     '#ffa300',
+      yellow:     '#ffec27',
+      green:      '#00e436',
+      blue:       '#29adff',
+      indigo:     '#83769c',
+      pink:       '#ff77a8',
+      peach:      '#ffccaa',
+    };
+
+    const tips = [
+      "Stand up and stretch your whole body",
+      "Look at something 20 feet away for 20 seconds",
+      "Take a short walk around the room",
+      "Roll your shoulders and neck gently",
+      "Get a glass of water",
+      "Step outside for some fresh air",
+      "Do some deep breathing exercises",
+      "Rest your eyes \u2014 close them for a minute",
+      "Wiggle your fingers and stretch your wrists",
+      "Walk away from the screen completely",
+    ];
+
+    tipsEl.textContent = tips[Math.floor(Math.random() * tips.length)];
+
+    // Drawing helpers
+    function drawRect(x, y, w, h, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, w, h);
+    }
+
+    function px(x, y, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, 1, 1);
+    }
+
+    const S = 3;
+    const OX = 16, OY = 8;
+
+    function drawBody(bx, by, bodyColor, eyeColor) {
+      drawRect(bx + 3*S, by + 0*S, 10*S, 1*S, bodyColor);
+      drawRect(bx + 2*S, by + 1*S, 12*S, 1*S, bodyColor);
+      drawRect(bx + 1*S, by + 2*S, 14*S, 1*S, bodyColor);
+      drawRect(bx + 1*S, by + 3*S, 14*S, 1*S, bodyColor);
+      drawRect(bx + 1*S, by + 4*S, 14*S, 1*S, bodyColor);
+      drawRect(bx + 1*S, by + 5*S, 14*S, 1*S, bodyColor);
+      drawRect(bx + 1*S, by + 6*S, 14*S, 1*S, bodyColor);
+      drawRect(bx + 1*S, by + 7*S, 14*S, 1*S, bodyColor);
+      drawRect(bx + 2*S, by + 8*S, 12*S, 1*S, bodyColor);
+      drawRect(bx + 3*S, by + 9*S, 10*S, 1*S, bodyColor);
+      drawRect(bx + 4*S, by + 4*S, 2*S, 2*S, P.white);
+      drawRect(bx + 10*S, by + 4*S, 2*S, 2*S, P.white);
+      drawRect(bx + 5*S, by + 5*S, 1*S, 1*S, eyeColor);
+      drawRect(bx + 11*S, by + 5*S, 1*S, 1*S, eyeColor);
+    }
+
+    function drawFeet(bx, by) {
+      drawRect(bx + 3*S, by + 10*S, 3*S, 1*S, P.brown);
+      drawRect(bx + 10*S, by + 10*S, 3*S, 1*S, P.brown);
+    }
+
+    let frame = 0;
+    function drawBreakChar(f) {
+      ctx.clearRect(0, 0, 80, 80);
+      const cycle = f % 8;
+      const bx = OX, by = OY;
+
+      if (cycle < 4) {
+        drawBody(bx, by, P.darkBlue, P.darkGreen);
+        drawRect(bx - 1*S, by + 1*S, 2*S, 1*S, P.darkBlue);
+        drawRect(bx - 2*S, by + 0*S, 2*S, 1*S, P.darkBlue);
+        drawRect(bx + 15*S, by + 1*S, 2*S, 1*S, P.darkBlue);
+        drawRect(bx + 16*S, by + 0*S, 2*S, 1*S, P.darkBlue);
+        drawFeet(bx, by);
+        drawRect(bx + 6*S, by + 7*S, 4*S, 1*S, P.peach);
+      } else {
+        drawBody(bx, by, P.darkBlue, P.darkGreen);
+        drawFeet(bx, by);
+        drawRect(bx + 6*S, by + 7*S, 4*S, 2*S, P.red);
+        drawRect(bx + 4*S, by + 4*S, 2*S, 1*S, P.white);
+        drawRect(bx + 10*S, by + 4*S, 2*S, 1*S, P.white);
+      }
+    }
+
+    function drawDoneChar(f) {
+      ctx.clearRect(0, 0, 80, 80);
+      const bounce = [0, -2, -4, -2, 0, 0, 0, 0];
+      const by = OY + bounce[f % 8];
+      const bx = OX + ((f % 4 < 2) ? -1 : 1);
+      drawBody(bx, by, P.orange, P.red);
+      drawFeet(bx, by);
+      drawRect(bx + 5*S, by + 7*S, 6*S, 1*S, P.yellow);
+      drawRect(bx + 6*S, by + 8*S, 4*S, 1, P.yellow);
+      if (f % 4 < 2) {
+        px(10, 6, P.yellow); px(70, 10, P.yellow); px(60, 4, P.white);
+      } else {
+        px(14, 4, P.white); px(66, 8, P.yellow); px(50, 2, P.yellow);
+      }
+    }
+
+    // Timer countdown (synced from main widget via IPC)
+    let remainingMs = 5 * 60 * 1000;
+    let isLongBreak = false;
+
+    window.breakOverlay.onInit((ms, longBreak) => {
+      remainingMs = ms;
+      isLongBreak = longBreak;
+      if (isLongBreak) {
+        breakTypeEl.textContent = "Long break! You earned it. Step away completely!";
+      }
+    });
+
+    window.breakOverlay.onTimerSync((ms) => {
+      remainingMs = ms;
+    });
+
+    function formatTimer(ms) {
+      const totalSec = Math.max(0, Math.ceil(ms / 1000));
+      const m = Math.floor(totalSec / 60);
+      const s = totalSec % 60;
+      return `${m}:${String(s).padStart(2, '0')}`;
+    }
+
+    dismissBtn.addEventListener('click', () => {
+      window.breakOverlay.dismiss();
+    });
+
+    // Animation loop
+    let lastTs = 0;
+    const FPS = 6;
+    function animate(ts) {
+      requestAnimationFrame(animate);
+      if (ts - lastTs < 1000 / FPS) return;
+      lastTs = ts;
+      frame++;
+
+      // Show celebration character for first few seconds, then break character
+      if (isLongBreak && frame < 18) {
+        drawDoneChar(frame);
+      } else {
+        drawBreakChar(frame);
+      }
+
+      timerEl.textContent = formatTimer(remainingMs);
+
+      // Cycle tips every 15 seconds
+      if (frame % (FPS * 15) === 0) {
+        tipsEl.textContent = tips[Math.floor(Math.random() * tips.length)];
+      }
+    }
+
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>

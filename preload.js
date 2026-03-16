@@ -8,4 +8,7 @@ contextBridge.exposeInMainWorld('pomo', {
   onCornerChange: (cb) => ipcRenderer.on('set-corner', (_e, c) => cb(c)),
   dragStart: (screenX, screenY) => ipcRenderer.send('drag-start', screenX, screenY),
   dragMove: (screenX, screenY) => ipcRenderer.send('drag-move', screenX, screenY),
+  showBreakOverlay: (remainingMs, isLong) => ipcRenderer.send('show-break-overlay', remainingMs, isLong),
+  closeBreakOverlay: () => ipcRenderer.send('close-break-overlay'),
+  syncBreakTimer: (ms) => ipcRenderer.send('break-timer-sync', ms),
 });

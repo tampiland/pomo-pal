@@ -188,7 +188,10 @@ function nextPhase() {
     if (isLong) totalFocusMs = 0;
     updateBackground();
     cancelCompact();
+    // Launch fullscreen break overlay
+    pomo.showBreakOverlay(remaining, isLong);
   } else {
+    pomo.closeBreakOverlay();
     pomo.notify('Pomo Pal', 'Break over — time to focus!');
     startFocusPhase(Date.now());
   }
@@ -197,6 +200,7 @@ function nextPhase() {
 function resetTimer() {
   totalFocusMs = 0;
   lockTimestamp = null;
+  pomo.closeBreakOverlay();
   startFocusPhase(Date.now());
 }
 
@@ -224,6 +228,10 @@ function tick() {
   lastTick = now;
   const color = paused ? P.yellow : P.white;
   drawPixelText(fmt(remaining), color);
+  // Sync timer to break overlay
+  if (phase === 'break' && !paused) {
+    pomo.syncBreakTimer(remaining);
+  }
 }
 
 // ── Interaction ──────────────────────────────────────────────────────
